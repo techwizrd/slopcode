@@ -1,0 +1,54 @@
+name: Build Extension
+
+on:
+  pull_request:
+    paths:
+      - "_locales/**"
+      - "icons/**"
+      - "popup/**"
+      - "scripts/**"
+      - "src/**"
+      - "tests/**"
+      - "manifest.json"
+      - "package.json"
+      - "package-lock.json"
+      - "eslint.config.mjs"
+      - "tsconfig.json"
+      - ".github/workflows/build.yml"
+  workflow_dispatch:
+
+jobs:
+  test-and-package:
+    runs-on: ubuntu-latest
+    env:
+      AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+      AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+      SLOPCODE_SKIP_SIGN_VERSION_BUMP: "1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci --no-fund --no-audit
+
+      - name: Make build scripts executable
+        run: chmod +x scripts/build-chrome.sh scripts/build-firefox.sh scripts/ci-build.sh
+
+      - name: Run CI build pipeline
+        run: npm run ci:build
+
+      - name: Upload packaged artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: slopcode-packages
+          path: |
+            dist/*.zip
+            dist/*.xpi
+            dist/checksums.txt

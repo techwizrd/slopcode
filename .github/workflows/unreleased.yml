@@ -1,0 +1,69 @@
+name: Unreleased Artifacts
+
+on:
+  push:
+    branches: ["main", "master"]
+    paths:
+      - "_locales/**"
+      - "icons/**"
+      - "popup/**"
+      - "scripts/**"
+      - "src/**"
+      - "tests/**"
+      - "manifest.json"
+      - "package.json"
+      - "package-lock.json"
+      - "eslint.config.mjs"
+      - "tsconfig.json"
+      - ".github/workflows/unreleased.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: unreleased-artifacts
+  cancel-in-progress: true
+
+jobs:
+  build-unreleased:
+    runs-on: ubuntu-latest
+    env:
+      AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+      AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+      SLOPCODE_SKIP_SIGN_VERSION_BUMP: "1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci --no-fund --no-audit
+
+      - name: Make build scripts executable
+        run: chmod +x scripts/build-chrome.sh scripts/build-firefox.sh scripts/ci-build.sh
+
+      - name: Run CI build pipeline
+        run: npm run ci:build
+
+      - name: Publish rolling unreleased artifacts
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: unreleased
+          name: Unreleased
+          body: |
+            Rolling build from `${{ github.sha }}`.
+            These artifacts are updated automatically from the default branch.
+          prerelease: true
+          make_latest: false
+          overwrite_files: true
+          files: |
+            dist/*.zip
+            dist/*.xpi
+            dist/checksums.txt

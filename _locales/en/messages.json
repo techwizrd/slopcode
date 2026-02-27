@@ -1,0 +1,102 @@
+{
+  "extName": {
+    "message": "Slopcode",
+    "description": "Extension name"
+  },
+  "extDescription": {
+    "message": "Replaces vibecode and vibecoding on pages, including dynamic content.",
+    "description": "Extension description"
+  },
+  "extActionTitle": {
+    "message": "Slopcode controls",
+    "description": "Toolbar action title"
+  },
+  "popupTitle": {
+    "message": "Slopcode",
+    "description": "Popup title"
+  },
+  "globalToggle": {
+    "message": "Enable extension",
+    "description": "Global toggle label"
+  },
+  "edgyModeToggle": {
+    "message": "Edgy mode (18+)",
+    "description": "Edgy mode toggle label"
+  },
+  "siteToggle": {
+    "message": "Enable on this site",
+    "description": "Site toggle label"
+  },
+  "pausePage": {
+    "message": "Pause on this page until reload",
+    "description": "Pause button label"
+  },
+  "resumePage": {
+    "message": "Resume on this page",
+    "description": "Resume button label"
+  },
+  "diagnostics": {
+    "message": "Diagnostics",
+    "description": "Diagnostics section heading"
+  },
+  "statusEnabled": {
+    "message": "Enabled",
+    "description": "Enabled status text"
+  },
+  "statusDisabled": {
+    "message": "Disabled",
+    "description": "Disabled status text"
+  },
+  "statusPaused": {
+    "message": "Paused",
+    "description": "Paused status text"
+  },
+  "replacementsLabel": {
+    "message": "Replacements on this page",
+    "description": "Replacement counter label"
+  },
+  "stateLabel": {
+    "message": "State",
+    "description": "State label"
+  },
+  "settingsHeading": {
+    "message": "Settings",
+    "description": "Settings section heading"
+  },
+  "exportSettings": {
+    "message": "Export settings",
+    "description": "Export button label"
+  },
+  "importSettings": {
+    "message": "Import settings",
+    "description": "Import button label"
+  },
+  "siteUnknown": {
+    "message": "Unknown site",
+    "description": "Unknown site fallback"
+  },
+  "contextToggleSite": {
+    "message": "Toggle Slopcode on this site",
+    "description": "Context menu title"
+  },
+  "importSuccess": {
+    "message": "Settings imported.",
+    "description": "Import success message"
+  },
+  "importFailed": {
+    "message": "Could not import settings file.",
+    "description": "Import error message"
+  },
+  "settingsSaved": {
+    "message": "Settings saved.",
+    "description": "Settings save success message"
+  },
+  "actionFailed": {
+    "message": "Action failed. Try again.",
+    "description": "Action failure message"
+  },
+  "restrictedTab": {
+    "message": "This page does not allow extension controls.",
+    "description": "Restricted tab message"
+  }
+}

@@ -1,0 +1,49 @@
+name: Release Extension
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    env:
+      AMO_JWT_ISSUER: ${{ secrets.AMO_JWT_ISSUER }}
+      AMO_JWT_SECRET: ${{ secrets.AMO_JWT_SECRET }}
+      SLOPCODE_SKIP_SIGN_VERSION_BUMP: "1"
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci --no-fund --no-audit
+
+      - name: Make build scripts executable
+        run: chmod +x scripts/build-chrome.sh scripts/build-firefox.sh scripts/ci-build.sh
+
+      - name: Verify tag matches manifest version
+        run: npm run release:verify-version
+
+      - name: Run CI build pipeline
+        run: npm run ci:build
+
+      - name: Create GitHub Release with artifacts
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            dist/*.zip
+            dist/*.xpi
+            dist/checksums.txt
+          generate_release_notes: true
