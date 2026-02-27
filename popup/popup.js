@@ -14,21 +14,12 @@
    */
 
   const extApi = globalThis.SlopcodeExtApi;
-  const ext = extApi ? extApi.getExt() : typeof browser !== "undefined" ? browser : chrome;
+  const uiCommon = globalThis.SlopcodeUiCommon;
+  const ext = uiCommon ? uiCommon.getExt(extApi) : extApi.getExt();
   const siteRules = globalThis.SlopcodeSiteRules;
   const settingsApi = globalThis.SlopcodeSettings;
   const contracts = globalThis.SlopcodeContracts;
-  const SETTINGS_KEYS =
-    settingsApi && Array.isArray(settingsApi.STORAGE_KEYS)
-      ? settingsApi.STORAGE_KEYS
-      : [
-          "version",
-          "enabledGlobal",
-          "disabledSites",
-          "edgyModeEnabled",
-          "dirtyModeEnabled",
-          "debugLocal"
-        ];
+  const SETTINGS_KEYS = uiCommon ? uiCommon.getSettingsKeys(settingsApi) : settingsApi.STORAGE_KEYS;
   const EXPORT_KEYS = ["enabledGlobal", "disabledSites", "edgyModeEnabled", "dirtyModeEnabled"];
   const MESSAGE_TYPES = contracts
     ? contracts.MESSAGE_TYPES
@@ -96,11 +87,15 @@
   };
 
   function i18n(key) {
-    const value = ext.i18n.getMessage(key);
-    return value || key;
+    return uiCommon ? uiCommon.i18n(ext, key) : key;
   }
 
   function localize() {
+    if (uiCommon) {
+      uiCommon.localizeDocument(ext, document);
+      return;
+    }
+
     const nodes = document.querySelectorAll("[data-i18n]");
     for (let i = 0; i < nodes.length; i += 1) {
       const key = nodes[i].getAttribute("data-i18n");
@@ -109,19 +104,15 @@
   }
 
   function getStorage(keys) {
-    if (extApi && typeof extApi.getStorage === "function") {
-      return extApi.getStorage(keys);
-    }
-
-    return Promise.resolve(ext.storage.local.get(keys));
+    return uiCommon
+      ? uiCommon.getStorage(extApi, ext, keys)
+      : Promise.resolve(ext.storage.local.get(keys));
   }
 
   function setStorage(values) {
-    if (extApi && typeof extApi.setStorage === "function") {
-      return extApi.setStorage(values);
-    }
-
-    return Promise.resolve(ext.storage.local.set(values));
+    return uiCommon
+      ? uiCommon.setStorage(extApi, ext, values)
+      : Promise.resolve(ext.storage.local.set(values));
   }
 
   function queryActiveTab() {
@@ -153,26 +144,9 @@
   }
 
   function normalizeSettings(raw) {
-    if (settingsApi && typeof settingsApi.normalizeSettings === "function") {
-      return settingsApi.normalizeSettings(raw, siteRules);
-    }
-
-    const source = raw && typeof raw === "object" ? raw : {};
-    const edgyModeEnabled =
-      settingsApi && typeof settingsApi.isEdgyModeEnabled === "function"
-        ? settingsApi.isEdgyModeEnabled(source)
-        : source.edgyModeEnabled === true || source.dirtyModeEnabled === true;
-
-    return {
-      version: 1,
-      enabledGlobal: source.enabledGlobal !== false,
-      disabledSites:
-        source.disabledSites && typeof source.disabledSites === "object"
-          ? source.disabledSites
-          : {},
-      edgyModeEnabled,
-      debugLocal: source.debugLocal === true
-    };
+    return uiCommon
+      ? uiCommon.normalizeSettings(settingsApi, siteRules, raw)
+      : settingsApi.normalizeSettings(raw, siteRules);
   }
 
   function persistAndRefresh(operation, successMessageKey) {
@@ -189,6 +163,11 @@
   }
 
   function setFeedback(messageKey, kind) {
+    if (uiCommon) {
+      uiCommon.setFeedback(els.settingsFeedback, ext, messageKey, kind);
+      return;
+    }
+
     if (!messageKey) {
       els.settingsFeedback.textContent = "";
       els.settingsFeedback.removeAttribute("data-kind");

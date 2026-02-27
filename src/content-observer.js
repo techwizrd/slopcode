@@ -40,10 +40,14 @@
     return shouldCheckText(value);
   }
 
-  function collectMutationNodes(mutations, options) {
+  function collectMutationNodes(mutations, options, outputSet) {
     const selfUpdatedTextNodes = options.selfUpdatedTextNodes;
     const shouldCheckText = options.shouldCheckText;
-    const output = new Set();
+    const output = outputSet || new Set();
+
+    if (outputSet && typeof outputSet.clear === "function") {
+      outputSet.clear();
+    }
 
     for (let i = 0; i < mutations.length; i += 1) {
       const mutation = mutations[i];
@@ -63,7 +67,7 @@
       }
     }
 
-    return Array.from(output);
+    return output;
   }
 
   return {

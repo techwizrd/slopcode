@@ -9,6 +9,21 @@ const rootDir = path.resolve(__dirname, "..");
 const distDir = path.join(rootDir, "dist");
 const manifestPath = path.join(rootDir, "manifest.json");
 const packageJsonPath = path.join(rootDir, "package.json");
+const WEB_EXT_SIGN_ARGS = [
+  "--no-install",
+  "web-ext",
+  "sign",
+  "--source-dir",
+  ".",
+  "--ignore-files",
+  "dist/**",
+  "node_modules/**",
+  "scripts/**",
+  "tests/**",
+  ".github/**",
+  "--channel",
+  "unlisted"
+];
 
 function createError(message, code) {
   /** @type {Error & { exitCode?: number }} */
@@ -49,63 +64,36 @@ function removeIfExists(filePath) {
   }
 }
 
-const apiKey = process.env.AMO_JWT_ISSUER || "";
-const apiSecret = process.env.AMO_JWT_SECRET || "";
-const skipVersionBump = process.env.SLOPCODE_SKIP_SIGN_VERSION_BUMP === "1";
-
-let bumped = false;
-let originalManifest = "";
-let originalPackageJson = "";
-let builtVersion = "";
-let tempArtifactsDir = "";
-
-if (!apiKey || !apiSecret) {
-  runNodeScript("build-package.js", ["firefox"]);
-  console.warn(
-    "Skipping Firefox signing (missing AMO_JWT_ISSUER and/or AMO_JWT_SECRET). Keeping unsigned artifact."
-  );
-  process.exit(0);
+function readText(filePath) {
+  return fs.readFileSync(filePath, "utf8");
 }
 
-if (!skipVersionBump) {
-  originalManifest = fs.readFileSync(manifestPath, "utf8");
-  originalPackageJson = fs.readFileSync(packageJsonPath, "utf8");
-  runNodeScript("bump-version.js");
-  bumped = true;
+function writeText(filePath, value) {
+  fs.writeFileSync(filePath, value, "utf8");
 }
 
-try {
-  runNodeScript("build-package.js", ["firefox"]);
-  builtVersion = readManifestVersion();
-
-  const unsignedXpiPath = path.join(distDir, `slopcode-firefox-v${builtVersion}-unsigned.xpi`);
-  const signedXpiPath = path.join(distDir, `slopcode-firefox-v${builtVersion}.xpi`);
-
-  if (!fs.existsSync(unsignedXpiPath)) {
-    throw createError(`Unsigned Firefox package not found: ${unsignedXpiPath}`);
+function withRollbackOnError(rollback, fn) {
+  try {
+    return fn();
+  } catch (error) {
+    rollback();
+    throw error;
   }
+}
 
-  tempArtifactsDir = fs.mkdtempSync(path.join(os.tmpdir(), "slopcode-webext-sign-"));
+function buildUnsignedFirefoxPackage() {
+  runNodeScript("build-package.js", ["firefox"]);
+  const version = readManifestVersion();
 
-  const signArgs = [
-    "--no-install",
-    "web-ext",
-    "sign",
-    "--source-dir",
-    ".",
-    "--artifacts-dir",
-    tempArtifactsDir,
-    "--ignore-files",
-    "dist/**",
-    "node_modules/**",
-    "scripts/**",
-    "tests/**",
-    ".github/**",
-    "--channel",
-    "unlisted"
-  ];
+  return {
+    version,
+    unsignedXpiPath: path.join(distDir, `slopcode-firefox-v${version}-unsigned.xpi`),
+    signedXpiPath: path.join(distDir, `slopcode-firefox-v${version}.xpi`)
+  };
+}
 
-  const signRun = spawnSync("npx", signArgs, {
+function signFirefoxPackage(apiKey, apiSecret, artifactsDir) {
+  const signRun = spawnSync("npx", [...WEB_EXT_SIGN_ARGS, "--artifacts-dir", artifactsDir], {
     cwd: rootDir,
     encoding: "utf8",
     env: {
@@ -123,7 +111,7 @@ try {
   }
 
   const signedFiles = fs
-    .readdirSync(tempArtifactsDir)
+    .readdirSync(artifactsDir)
     .filter((name) => name.toLowerCase().endsWith(".xpi"))
     .sort((a, b) => a.localeCompare(b));
 
@@ -131,22 +119,67 @@ try {
     throw createError("web-ext sign succeeded but did not produce an .xpi artifact.");
   }
 
-  const sourceSignedPath = path.join(tempArtifactsDir, signedFiles[0]);
-  removeIfExists(signedXpiPath);
-  fs.copyFileSync(sourceSignedPath, signedXpiPath);
-  fs.rmSync(unsignedXpiPath);
-  console.log(`Signed Firefox package: ${signedXpiPath}`);
-} catch (error) {
-  if (bumped) {
-    fs.writeFileSync(manifestPath, originalManifest, "utf8");
-    fs.writeFileSync(packageJsonPath, originalPackageJson, "utf8");
-    if (builtVersion) {
-      removeIfExists(path.join(distDir, `slopcode-firefox-v${builtVersion}-unsigned.xpi`));
-      removeIfExists(path.join(distDir, `slopcode-firefox-v${builtVersion}.xpi`));
-    }
-    console.error("Signing failed after version bump; restored manifest.json and package.json.");
-  }
+  return path.join(artifactsDir, signedFiles[0]);
+}
 
+const apiKey = process.env.AMO_JWT_ISSUER || "";
+const apiSecret = process.env.AMO_JWT_SECRET || "";
+const skipVersionBump = process.env.SLOPCODE_SKIP_SIGN_VERSION_BUMP === "1";
+
+let bumped = false;
+let originalManifest = "";
+let originalPackageJson = "";
+let builtVersion = "";
+let tempArtifactsDir = "";
+
+if (!apiKey || !apiSecret) {
+  buildUnsignedFirefoxPackage();
+  console.warn(
+    "Skipping Firefox signing (missing AMO_JWT_ISSUER and/or AMO_JWT_SECRET). Keeping unsigned artifact."
+  );
+  process.exit(0);
+}
+
+if (!skipVersionBump) {
+  originalManifest = readText(manifestPath);
+  originalPackageJson = readText(packageJsonPath);
+  runNodeScript("bump-version.js");
+  bumped = true;
+}
+
+try {
+  withRollbackOnError(
+    function rollback() {
+      if (!bumped) {
+        return;
+      }
+
+      writeText(manifestPath, originalManifest);
+      writeText(packageJsonPath, originalPackageJson);
+      if (builtVersion) {
+        removeIfExists(path.join(distDir, `slopcode-firefox-v${builtVersion}-unsigned.xpi`));
+        removeIfExists(path.join(distDir, `slopcode-firefox-v${builtVersion}.xpi`));
+      }
+      console.error("Signing failed after version bump; restored manifest.json and package.json.");
+    },
+    function runSigning() {
+      const buildOutput = buildUnsignedFirefoxPackage();
+      builtVersion = buildOutput.version;
+
+      if (!fs.existsSync(buildOutput.unsignedXpiPath)) {
+        throw createError(`Unsigned Firefox package not found: ${buildOutput.unsignedXpiPath}`);
+      }
+
+      tempArtifactsDir = fs.mkdtempSync(path.join(os.tmpdir(), "slopcode-webext-sign-"));
+      const sourceSignedPath = signFirefoxPackage(apiKey, apiSecret, tempArtifactsDir);
+
+      removeIfExists(buildOutput.signedXpiPath);
+      fs.copyFileSync(sourceSignedPath, buildOutput.signedXpiPath);
+      fs.rmSync(buildOutput.unsignedXpiPath);
+      console.log(`Signed Firefox package: ${buildOutput.signedXpiPath}`);
+    }
+  );
+} catch (error) {
   const message = error && error.message ? error.message : String(error);
   const exitCode = error && error.exitCode ? error.exitCode : 1;
   console.error(message);

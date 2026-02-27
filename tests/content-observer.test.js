@@ -16,7 +16,7 @@ test("collectMutationNodes ignores self-updated characterData nodes", () => {
     }
   );
 
-  assert.deepEqual(nodes, []);
+  assert.deepEqual(Array.from(nodes), []);
   assert.equal(selfUpdatedTextNodes.has(textNode), false);
 });
 
@@ -35,7 +35,7 @@ test("collectMutationNodes filters characterData with shouldCheckText", () => {
     }
   );
 
-  assert.deepEqual(nodes, [includeNode]);
+  assert.deepEqual(Array.from(nodes), [includeNode]);
 });
 
 test("collectMutationNodes queues only supported added node types and dedupes", () => {
@@ -55,5 +55,5 @@ test("collectMutationNodes queues only supported added node types and dedupes", 
     }
   );
 
-  assert.deepEqual(nodes, [textNode, elementNode, fragmentNode]);
+  assert.deepEqual(Array.from(nodes), [textNode, elementNode, fragmentNode]);
 });

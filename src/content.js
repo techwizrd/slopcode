@@ -63,6 +63,8 @@
   const pendingNodes = new Set();
   /** @type {WeakSet<Node>} */
   const selfUpdatedTextNodes = new WeakSet();
+  /** @type {Set<Node>} */
+  const mutationNodesBuffer = new Set();
   let flushScheduled = false;
   const MAX_NODES_PER_FLUSH = 250;
 
@@ -274,13 +276,17 @@
 
   function collectMutationNodes(mutations) {
     if (contentObserver && typeof contentObserver.collectMutationNodes === "function") {
-      return contentObserver.collectMutationNodes(mutations, {
-        selfUpdatedTextNodes,
-        shouldCheckText: transform.shouldCheckText
-      });
+      return contentObserver.collectMutationNodes(
+        mutations,
+        {
+          selfUpdatedTextNodes,
+          shouldCheckText: transform.shouldCheckText
+        },
+        mutationNodesBuffer
+      );
     }
 
-    const output = [];
+    mutationNodesBuffer.clear();
     for (let i = 0; i < mutations.length; i += 1) {
       const mutation = mutations[i];
 
@@ -295,7 +301,7 @@
         }
 
         if (transform.shouldCheckText(String(mutation.target.nodeValue || ""))) {
-          output.push(mutation.target);
+          mutationNodesBuffer.add(mutation.target);
         }
         continue;
       }
@@ -308,12 +314,12 @@
             node.nodeType === Node.ELEMENT_NODE ||
             node.nodeType === Node.DOCUMENT_FRAGMENT_NODE)
         ) {
-          output.push(node);
+          mutationNodesBuffer.add(node);
         }
       }
     }
 
-    return output;
+    return mutationNodesBuffer;
   }
 
   function connectObserver() {
@@ -328,9 +334,9 @@
 
       const nodes = collectMutationNodes(mutations);
 
-      for (let i = 0; i < nodes.length; i += 1) {
-        enqueueNode(nodes[i]);
-      }
+      nodes.forEach(function onNode(node) {
+        enqueueNode(node);
+      });
 
       if (pendingNodes.size > 0) {
         scheduleFlush();
