@@ -63,6 +63,34 @@
     "message": "Settings",
     "description": "Settings section heading"
   },
+  "openSettings": {
+    "message": "Open settings",
+    "description": "Open extension settings page button"
+  },
+  "optionsTitle": {
+    "message": "Slopcode Settings",
+    "description": "Options page title"
+  },
+  "optionsEdgyModeHelp": {
+    "message": "Switches replacement output to the edgy mode vocabulary.",
+    "description": "Options page edgy mode helper text"
+  },
+  "disabledDomainsHeading": {
+    "message": "Disabled domains",
+    "description": "Options page disabled domains section heading"
+  },
+  "disabledDomainsEmpty": {
+    "message": "No disabled domains.",
+    "description": "Empty state for disabled domains list"
+  },
+  "removeDisabledDomain": {
+    "message": "Remove",
+    "description": "Remove button label for disabled domain"
+  },
+  "removeAllDisabledDomains": {
+    "message": "Remove all",
+    "description": "Button label to remove all disabled domains"
+  },
   "exportSettings": {
     "message": "Export settings",
     "description": "Export button label"
@@ -90,6 +118,14 @@
   "settingsSaved": {
     "message": "Settings saved.",
     "description": "Settings save success message"
+  },
+  "disabledDomainRemoved": {
+    "message": "Disabled domain removed.",
+    "description": "Disabled domain removal success message"
+  },
+  "allDisabledDomainsRemoved": {
+    "message": "All disabled domains removed.",
+    "description": "Success message after removing all disabled domains"
   },
   "actionFailed": {
     "message": "Action failed. Try again.",

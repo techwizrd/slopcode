@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Slopcode Settings</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main class="container">
+      <h1 data-i18n="optionsTitle">Slopcode Settings</h1>
+
+      <section class="panel" aria-labelledby="edgy-mode-heading">
+        <div class="setting-row">
+          <div class="setting-copy">
+            <h2 id="edgy-mode-heading" class="setting-title" data-i18n="edgyModeToggle">
+              Edgy mode (18+)
+            </h2>
+            <p class="helper" data-i18n="optionsEdgyModeHelp">
+              Switches replacement output to the edgy mode vocabulary.
+            </p>
+          </div>
+          <label class="toggle-row" for="edgy-mode-toggle">
+            <input id="edgy-mode-toggle" type="checkbox" />
+          </label>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="disabled-domains-heading">
+        <div class="section-header">
+          <h2
+            id="disabled-domains-heading"
+            class="setting-title"
+            data-i18n="disabledDomainsHeading"
+          >
+            Disabled domains
+          </h2>
+          <button id="remove-all-domains" type="button" data-i18n="removeAllDisabledDomains">
+            Remove all
+          </button>
+        </div>
+        <p id="disabled-domains-empty" class="helper" data-i18n="disabledDomainsEmpty">
+          No disabled domains.
+        </p>
+        <ul id="disabled-domains-list" class="domain-list" aria-live="polite"></ul>
+      </section>
+
+      <p id="settings-feedback" class="feedback" aria-live="polite"></p>
+    </main>
+
+    <script src="../src/ext-api.js"></script>
+    <script src="../src/site-rules.js"></script>
+    <script src="../src/settings.js"></script>
+    <script src="options.js"></script>
+  </body>
+</html>

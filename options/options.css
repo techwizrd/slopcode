@@ -1,0 +1,116 @@
+:root {
+  color-scheme: light dark;
+}
+
+body {
+  margin: 0;
+  padding: 24px;
+  font: message-box;
+  background-color: var(--in-content-page-background, Canvas);
+  color: var(--in-content-page-color, CanvasText);
+}
+
+.container {
+  max-width: 720px;
+}
+
+h1 {
+  margin: 0 0 16px;
+  font-size: 1.25rem;
+  font-weight: 500;
+}
+
+.panel {
+  margin-bottom: 10px;
+  border: 1px solid var(--in-content-box-border-color, color-mix(in srgb, CanvasText 20%, Canvas));
+  border-radius: 8px;
+  background-color: var(--in-content-box-background, color-mix(in srgb, Canvas 94%, CanvasText 6%));
+  padding: 14px;
+}
+
+.setting-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.setting-copy {
+  flex: 1;
+}
+
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.toggle-row {
+  display: flex;
+  align-items: center;
+  min-height: 24px;
+}
+
+.setting-title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.helper {
+  margin: 6px 0 0;
+  color: var(--in-content-deemphasized-text, color-mix(in srgb, CanvasText 70%, Canvas));
+}
+
+.feedback {
+  min-height: 1.2em;
+  margin-top: 10px;
+  color: var(--in-content-deemphasized-text, color-mix(in srgb, CanvasText 70%, Canvas));
+}
+
+.feedback[data-kind="success"] {
+  color: var(--in-content-success-text, #058b00);
+}
+
+.feedback[data-kind="error"] {
+  color: var(--in-content-warning-text, #c50042);
+}
+
+.domain-list {
+  list-style: none;
+  margin: 8px 0 0;
+  padding: 0;
+  border: 1px solid var(--in-content-box-border-color, color-mix(in srgb, CanvasText 20%, Canvas));
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+.domain-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  background: var(--in-content-box-background, Canvas);
+}
+
+.domain-row + .domain-row {
+  border-top: 1px solid
+    var(--in-content-box-border-color, color-mix(in srgb, CanvasText 20%, Canvas));
+}
+
+.domain-value {
+  word-break: break-word;
+}
+
+@media (max-width: 560px) {
+  body {
+    padding: 14px;
+  }
+
+  .setting-row {
+    flex-direction: column;
+    gap: 10px;
+  }
+}

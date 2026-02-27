@@ -23,7 +23,7 @@ const outputFile =
   target === "firefox"
     ? path.join(distDir, `slopcode-firefox-v${version}-unsigned.${extension}`)
     : path.join(distDir, `slopcode-${target}-v${version}.${extension}`);
-const includeRoots = ["manifest.json", "_locales", "src", "popup", "icons"];
+const includeRoots = ["manifest.json", "_locales", "src", "popup", "options", "icons"];
 
 /**
  * @param {string} relativePath

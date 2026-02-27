@@ -11,5 +11,12 @@
     "types": ["node"],
     "lib": ["ES2022", "DOM", "DOM.Iterable", "WebWorker"]
   },
-  "include": ["src/**/*.js", "popup/**/*.js", "scripts/**/*.js", "tests/**/*.js", "types/**/*.d.ts"]
+  "include": [
+    "src/**/*.js",
+    "popup/**/*.js",
+    "options/**/*.js",
+    "scripts/**/*.js",
+    "tests/**/*.js",
+    "types/**/*.d.ts"
+  ]
 }

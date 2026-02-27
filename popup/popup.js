@@ -10,7 +10,7 @@
    */
 
   /**
-   * @typedef {{ tabId: number | null, hostname: string, enabledGlobal: boolean, siteEnabled: boolean, pagePaused: boolean, replacementCount: number, pageEnabled: boolean, edgyModeEnabled: boolean }} PopupState
+   * @typedef {{ tabId: number | null, hostname: string, enabledGlobal: boolean, siteEnabled: boolean, pagePaused: boolean, replacementCount: number, pageEnabled: boolean }} PopupState
    */
 
   const extApi = globalThis.SlopcodeExtApi;
@@ -46,8 +46,6 @@
   /** @type {HTMLInputElement} */
   const globalToggleEl = /** @type {HTMLInputElement} */ (mustGetElement("global-toggle"));
   /** @type {HTMLInputElement} */
-  const edgyModeToggleEl = /** @type {HTMLInputElement} */ (mustGetElement("edgy-mode-toggle"));
-  /** @type {HTMLInputElement} */
   const siteToggleEl = /** @type {HTMLInputElement} */ (mustGetElement("site-toggle"));
   /** @type {HTMLSpanElement} */
   const siteToggleLabelEl = /** @type {HTMLSpanElement} */ (mustGetElement("site-toggle-label"));
@@ -57,6 +55,8 @@
   const statusValueEl = /** @type {HTMLSpanElement} */ (mustGetElement("status-value"));
   /** @type {HTMLSpanElement} */
   const replacementsValueEl = /** @type {HTMLSpanElement} */ (mustGetElement("replacements-value"));
+  /** @type {HTMLButtonElement} */
+  const openSettingsEl = /** @type {HTMLButtonElement} */ (mustGetElement("open-settings"));
   /** @type {HTMLButtonElement} */
   const exportSettingsEl = /** @type {HTMLButtonElement} */ (mustGetElement("export-settings"));
   /** @type {HTMLButtonElement} */
@@ -70,12 +70,12 @@
 
   const els = {
     globalToggle: globalToggleEl,
-    edgyModeToggle: edgyModeToggleEl,
     siteToggle: siteToggleEl,
     siteToggleLabel: siteToggleLabelEl,
     pauseButton: pauseButtonEl,
     statusValue: statusValueEl,
     replacementsValue: replacementsValueEl,
+    openSettings: openSettingsEl,
     exportSettings: exportSettingsEl,
     importSettings: importSettingsEl,
     importFile: importFileEl,
@@ -92,8 +92,7 @@
     siteEnabled: true,
     pagePaused: false,
     replacementCount: 0,
-    pageEnabled: true,
-    edgyModeEnabled: false
+    pageEnabled: true
   };
 
   function i18n(key) {
@@ -214,7 +213,6 @@
 
   function renderState() {
     els.globalToggle.checked = popupState.enabledGlobal;
-    els.edgyModeToggle.checked = popupState.edgyModeEnabled;
     els.siteToggle.checked = popupState.siteEnabled;
     els.siteToggle.disabled = !popupState.hostname;
 
@@ -283,7 +281,6 @@
         popupState.tabId = tab ? tab.id : null;
         popupState.hostname = parseHostname(tab && tab.url ? tab.url : "");
         popupState.enabledGlobal = settings.enabledGlobal !== false;
-        popupState.edgyModeEnabled = settings.edgyModeEnabled === true;
         popupState.siteEnabled = siteEnabledForHost(
           settings.disabledSites || {},
           popupState.hostname
@@ -299,7 +296,6 @@
         popupState.tabId = null;
         popupState.hostname = "";
         popupState.pageEnabled = false;
-        popupState.edgyModeEnabled = false;
       })
       .finally(function finish() {
         if (requestId === stateRequestId) {
@@ -312,13 +308,6 @@
     popupState.enabledGlobal = Boolean(els.globalToggle.checked);
     persistAndRefresh(function saveGlobalToggle() {
       return setStorage({ enabledGlobal: popupState.enabledGlobal });
-    });
-  }
-
-  function onEdgyModeToggleChange() {
-    popupState.edgyModeEnabled = Boolean(els.edgyModeToggle.checked);
-    persistAndRefresh(function saveEdgyModeToggle() {
-      return setStorage({ edgyModeEnabled: popupState.edgyModeEnabled });
     });
   }
 
@@ -341,6 +330,12 @@
         return setStorage({ disabledSites: disabledSites });
       });
     });
+  }
+
+  function onOpenSettingsClick() {
+    if (ext.runtime && typeof ext.runtime.openOptionsPage === "function") {
+      ext.runtime.openOptionsPage();
+    }
   }
 
   function onPauseClick() {
@@ -437,9 +432,9 @@
 
   function bindEvents() {
     els.globalToggle.addEventListener("change", onGlobalToggleChange);
-    els.edgyModeToggle.addEventListener("change", onEdgyModeToggleChange);
     els.siteToggle.addEventListener("change", onSiteToggleChange);
     els.pauseButton.addEventListener("click", onPauseClick);
+    els.openSettings.addEventListener("click", onOpenSettingsClick);
     els.exportSettings.addEventListener("click", onExportClick);
     els.importSettings.addEventListener("click", function openPicker() {
       els.importFile.click();
