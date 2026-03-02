@@ -1,5 +1,9 @@
 # Slopcode Extension
 
+[![Build Extension](https://github.com/techwizrd/slopcode/actions/workflows/build.yml/badge.svg)](https://github.com/techwizrd/slopcode/actions/workflows/build.yml)
+[![Release Extension](https://github.com/techwizrd/slopcode/actions/workflows/release.yml/badge.svg)](https://github.com/techwizrd/slopcode/actions/workflows/release.yml)
+[![Unreleased Artifacts](https://github.com/techwizrd/slopcode/actions/workflows/unreleased.yml/badge.svg)](https://github.com/techwizrd/slopcode/actions/workflows/unreleased.yml)
+
 Cross-browser WebExtension that replaces:
 
 - `vibecoding` -> `slopcoding`
