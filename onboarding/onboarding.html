@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title data-i18n="onboardingTitle">Welcome to Slopcode</title>
+    <link rel="stylesheet" href="onboarding.css" />
+  </head>
+  <body>
+    <main class="container">
+      <h1 data-i18n="onboardingHeading">Welcome to Slopcode</h1>
+      <p data-i18n="onboardingBody">
+        To run on websites, Slopcode needs access to your web pages. You can grant this once and
+        keep always-on behavior.
+      </p>
+      <button id="grant-access" type="button" data-i18n="onboardingGrantButton">
+        Enable on all websites
+      </button>
+      <p id="permission-status" class="status" aria-live="polite"></p>
+    </main>
+
+    <script src="../src/ext-api.js"></script>
+    <script src="../src/ui-common.js"></script>
+    <script src="onboarding.js"></script>
+  </body>
+</html>

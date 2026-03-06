@@ -20,7 +20,7 @@
     "description": "Global toggle label"
   },
   "edgyModeToggle": {
-    "message": "Edgy mode (18+)",
+    "message": "Edgy mode",
     "description": "Edgy mode toggle label"
   },
   "siteToggle": {
@@ -134,5 +134,33 @@
   "restrictedTab": {
     "message": "This page does not allow extension controls.",
     "description": "Restricted tab message"
+  },
+  "onboardingTitle": {
+    "message": "Welcome to Slopcode",
+    "description": "Onboarding page title"
+  },
+  "onboardingHeading": {
+    "message": "Welcome to Slopcode",
+    "description": "Onboarding page heading"
+  },
+  "onboardingBody": {
+    "message": "To run on websites, Slopcode needs access to your web pages. You can grant this once and keep always-on behavior.",
+    "description": "Onboarding page permission explanation"
+  },
+  "onboardingGrantButton": {
+    "message": "Enable on all websites",
+    "description": "Onboarding permission request button"
+  },
+  "onboardingPending": {
+    "message": "Website access is not granted yet.",
+    "description": "Onboarding status when access is pending"
+  },
+  "onboardingGranted": {
+    "message": "Website access granted. Slopcode is ready.",
+    "description": "Onboarding status when access is granted"
+  },
+  "onboardingDenied": {
+    "message": "Access was not granted. You can try again.",
+    "description": "Onboarding status when user denies permission"
   }
 }

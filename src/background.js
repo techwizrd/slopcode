@@ -8,7 +8,20 @@ const siteRules = self.SlopcodeSiteRules;
 const settingsApi = self.SlopcodeSettings;
 
 const ext = extApi.getExt();
+const usePromiseApi = typeof browser !== "undefined" && ext === browser;
 const MENU_ID = "toggle-site";
+const WEB_ORIGINS = ["http://*/*", "https://*/*"];
+const ONBOARDING_SHOWN_KEY = "onboardingShown";
+let onboardingCheckPromise = null;
+const CONTENT_SCRIPT_FILES = [
+  "src/ext-api.js",
+  "src/site-rules.js",
+  "src/settings.js",
+  "src/contracts.js",
+  "src/transform.js",
+  "src/content-observer.js",
+  "src/content.js"
+];
 const SETTINGS_KEYS =
   settingsApi && Array.isArray(settingsApi.STORAGE_KEYS)
     ? settingsApi.STORAGE_KEYS
@@ -64,6 +77,139 @@ function ensureDefaults() {
   });
 }
 
+function queryTabs(queryInfo) {
+  if (usePromiseApi) {
+    return Promise.resolve(ext.tabs.query(queryInfo));
+  }
+
+  return extApi.withOptionalCallback(function onQuery(done) {
+    return ext.tabs.query(queryInfo, done);
+  });
+}
+
+function createTab(details) {
+  if (usePromiseApi) {
+    return Promise.resolve(ext.tabs.create(details));
+  }
+
+  return extApi.withOptionalCallback(function onCreate(done) {
+    return ext.tabs.create(details, done);
+  });
+}
+
+function containsPermissions(details) {
+  if (!ext.permissions || typeof ext.permissions.contains !== "function") {
+    return Promise.resolve(true);
+  }
+
+  if (usePromiseApi) {
+    return Promise.resolve(ext.permissions.contains(details));
+  }
+
+  return extApi.withOptionalCallback(function onContains(done) {
+    return ext.permissions.contains(details, done);
+  });
+}
+
+function isSupportedPageUrl(url) {
+  try {
+    const parsed = new URL(String(url || ""));
+    return parsed.protocol === "http:" || parsed.protocol === "https:";
+  } catch (_error) {
+    return false;
+  }
+}
+
+function hasWebAccess() {
+  return containsPermissions({ origins: WEB_ORIGINS })
+    .then(function onResult(result) {
+      return result === true;
+    })
+    .catch(function onError() {
+      return false;
+    });
+}
+
+function executeContentScripts(tabId) {
+  if (ext.scripting && typeof ext.scripting.executeScript === "function") {
+    return Promise.resolve(
+      ext.scripting.executeScript({
+        target: { tabId: tabId, allFrames: true },
+        files: CONTENT_SCRIPT_FILES
+      })
+    );
+  }
+
+  if (ext.tabs && typeof ext.tabs.executeScript === "function") {
+    let chain = Promise.resolve();
+    for (let i = 0; i < CONTENT_SCRIPT_FILES.length; i += 1) {
+      const file = CONTENT_SCRIPT_FILES[i];
+      chain = chain.then(function onNext() {
+        return Promise.resolve(
+          ext.tabs.executeScript(tabId, {
+            file: file,
+            runAt: "document_idle",
+            allFrames: true
+          })
+        );
+      });
+    }
+    return chain;
+  }
+
+  return Promise.resolve();
+}
+
+function injectScriptsIntoTab(tabId) {
+  return executeContentScripts(tabId).catch(function onError() {
+    return undefined;
+  });
+}
+
+function maybeInjectForTab(tab) {
+  const tabId = tab && typeof tab.id === "number" ? tab.id : null;
+  if (tabId === null || !isSupportedPageUrl(tab && tab.url)) {
+    return Promise.resolve();
+  }
+
+  return hasWebAccess().then(function onHasAccess(granted) {
+    if (!granted) {
+      return undefined;
+    }
+
+    return injectScriptsIntoTab(tabId);
+  });
+}
+
+function injectIntoOpenTabs() {
+  return queryTabs({})
+    .then(function onTabs(tabs) {
+      const list = Array.isArray(tabs) ? tabs : [];
+      return Promise.all(
+        list.map(function onTab(tab) {
+          return maybeInjectForTab(tab);
+        })
+      );
+    })
+    .catch(function onError() {
+      return undefined;
+    });
+}
+
+function includesWebOrigins(origins) {
+  if (!Array.isArray(origins)) {
+    return false;
+  }
+
+  for (let i = 0; i < origins.length; i += 1) {
+    if (WEB_ORIGINS.indexOf(origins[i]) >= 0 || origins[i] === "<all_urls>") {
+      return true;
+    }
+  }
+
+  return false;
+}
+
 function createContextMenu() {
   const title = ext.i18n.getMessage("contextToggleSite") || "Toggle Slopcode on this site";
   return removeAllMenus().then(function onRemoved() {
@@ -73,6 +219,45 @@ function createContextMenu() {
       contexts: ["page"]
     });
   });
+}
+
+function openOnboardingPage() {
+  const url = ext.runtime.getURL("onboarding/onboarding.html");
+  return createTab({ url: url }).catch(function onError() {
+    return undefined;
+  });
+}
+
+function maybeOpenOnboarding() {
+  if (onboardingCheckPromise) {
+    return onboardingCheckPromise;
+  }
+
+  onboardingCheckPromise = extApi
+    .getStorage([ONBOARDING_SHOWN_KEY])
+    .then(function onItems(items) {
+      if (items && items[ONBOARDING_SHOWN_KEY] === true) {
+        return undefined;
+      }
+
+      return hasWebAccess().then(function onHasAccess(granted) {
+        if (granted) {
+          return extApi.setStorage({ onboardingShown: true });
+        }
+
+        return openOnboardingPage().then(function onOpened() {
+          return extApi.setStorage({ onboardingShown: true });
+        });
+      });
+    })
+    .catch(function onError() {
+      return undefined;
+    })
+    .finally(function onFinally() {
+      onboardingCheckPromise = null;
+    });
+
+  return onboardingCheckPromise;
 }
 
 function toggleSiteForTab(tab) {
@@ -95,8 +280,14 @@ function toggleSiteForTab(tab) {
   });
 }
 
-function onInstalled() {
+function initializeExtension() {
   ensureDefaults().then(createContextMenu);
+  injectIntoOpenTabs();
+  maybeOpenOnboarding();
+}
+
+function onInstalled(_details) {
+  initializeExtension();
 }
 
 function onContextMenuClick(info, tab) {
@@ -107,6 +298,26 @@ function onContextMenuClick(info, tab) {
   toggleSiteForTab(tab);
 }
 
+function onTabUpdated(_tabId, changeInfo, tab) {
+  if (!changeInfo || changeInfo.status !== "complete") {
+    return;
+  }
+
+  maybeInjectForTab(tab);
+}
+
+function onPermissionsAdded(permissions) {
+  if (!permissions || !includesWebOrigins(permissions.origins)) {
+    return;
+  }
+
+  injectIntoOpenTabs();
+}
+
 ext.runtime.onInstalled.addListener(onInstalled);
-ext.runtime.onStartup.addListener(onInstalled);
+ext.runtime.onStartup.addListener(initializeExtension);
 ext.contextMenus.onClicked.addListener(onContextMenuClick);
+ext.tabs.onUpdated.addListener(onTabUpdated);
+if (ext.permissions && ext.permissions.onAdded) {
+  ext.permissions.onAdded.addListener(onPermissionsAdded);
+}

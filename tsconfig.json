@@ -15,6 +15,7 @@
     "src/**/*.js",
     "popup/**/*.js",
     "options/**/*.js",
+    "onboarding/**/*.js",
     "scripts/**/*.js",
     "tests/**/*.js",
     "types/**/*.d.ts"
