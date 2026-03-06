@@ -26,9 +26,9 @@ It works on static pages and dynamic pages (SPA updates, lazy content, etc.).
 
 ## Permissions posture
 
-- Current default: `"host_permissions": ["<all_urls>"]` for Cloud-to-Butt-style always-on behavior.
-- Planned hardening (todo): add optional host-permission mode for stricter privacy.
-- UX note for optional mode: users must grant site access (per-site or all-sites), and replacements will not run on pages without granted access.
+- Website access is requested after install via onboarding using `"optional_host_permissions": ["http://*/*", "https://*/*"]`.
+- Once granted, behavior remains always-on across standard web pages.
+- Users can deny access; replacements will not run on pages without granted access.
 
 ## Load Unpacked in Chrome / Chromium Browsers
 
@@ -171,7 +171,7 @@ Dependabot is configured in `.github/dependabot.yml` to keep npm and GitHub Acti
 
 ## TODO
 
-- Add optional host permissions mode (keep `<all_urls>` default), including clear popup UX for permission grant state and the above access-flow note.
+- Add optional host permissions mode UI refinements (for example, additional grant-state hints in popup).
 
 ## Settings format
 

@@ -6,6 +6,7 @@ on:
       - "_locales/**"
       - "icons/**"
       - "popup/**"
+      - "onboarding/**"
       - "scripts/**"
       - "src/**"
       - "tests/**"

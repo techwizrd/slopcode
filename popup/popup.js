@@ -6,11 +6,11 @@
    */
 
   /**
-   * @typedef {{ pagePaused?: boolean, enabled?: boolean, replacementCount?: number }} PageState
+   * @typedef {{ hostname?: string, pagePaused?: boolean, enabled?: boolean, replacementCount?: number }} PageState
    */
 
   /**
-   * @typedef {{ tabId: number | null, hostname: string, enabledGlobal: boolean, siteEnabled: boolean, pagePaused: boolean, replacementCount: number, pageEnabled: boolean }} PopupState
+   * @typedef {{ tabId: number | null, hostname: string, enabledGlobal: boolean, disabledSites: Record<string, true>, siteEnabled: boolean, pagePaused: boolean, replacementCount: number, pageEnabled: boolean }} PopupState
    */
 
   const extApi = globalThis.SlopcodeExtApi;
@@ -80,6 +80,7 @@
     tabId: null,
     hostname: "",
     enabledGlobal: true,
+    disabledSites: {},
     siteEnabled: true,
     pagePaused: false,
     replacementCount: 0,
@@ -228,6 +229,14 @@
           return;
         }
 
+        if (!popupState.hostname && typeof pageState.hostname === "string") {
+          popupState.hostname = pageState.hostname;
+          popupState.siteEnabled = siteEnabledForHost(
+            popupState.disabledSites,
+            popupState.hostname
+          );
+        }
+
         popupState.pagePaused = Boolean(pageState.pagePaused);
         popupState.pageEnabled = Boolean(pageState.enabled);
         popupState.replacementCount = Number(pageState.replacementCount || 0);
@@ -260,10 +269,8 @@
         popupState.tabId = tab ? tab.id : null;
         popupState.hostname = parseHostname(tab && tab.url ? tab.url : "");
         popupState.enabledGlobal = settings.enabledGlobal !== false;
-        popupState.siteEnabled = siteEnabledForHost(
-          settings.disabledSites || {},
-          popupState.hostname
-        );
+        popupState.disabledSites = settings.disabledSites || {};
+        popupState.siteEnabled = siteEnabledForHost(popupState.disabledSites, popupState.hostname);
 
         return refreshFromPageState(requestId);
       })
@@ -274,6 +281,8 @@
 
         popupState.tabId = null;
         popupState.hostname = "";
+        popupState.disabledSites = {};
+        popupState.siteEnabled = true;
         popupState.pageEnabled = false;
       })
       .finally(function finish() {

@@ -8,7 +8,7 @@ export default [
   },
   js.configs.recommended,
   {
-    files: ["src/**/*.js", "popup/**/*.js", "options/**/*.js"],
+    files: ["src/**/*.js", "popup/**/*.js", "options/**/*.js", "onboarding/**/*.js"],
     languageOptions: {
       ecmaVersion: 2022,
       sourceType: "script",
