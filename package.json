@@ -35,7 +35,7 @@
     "ajv-formats": "^3.0.1",
     "eslint": "^9.36.0",
     "eslint-config-prettier": "^10.1.8",
-    "globals": "^16.4.0",
+    "globals": "^17.4.0",
     "prettier": "^3.6.2",
     "typescript": "^5.9.2",
     "web-ext": "^9.3.0",
