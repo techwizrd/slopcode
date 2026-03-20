@@ -321,9 +321,55 @@
   }
 
   function onOpenSettingsClick() {
+    if (els.openSettings.hidden) {
+      return;
+    }
+
     if (ext.runtime && typeof ext.runtime.openOptionsPage === "function") {
       ext.runtime.openOptionsPage();
     }
+  }
+
+  function isAndroidFirefoxFromUserAgent() {
+    const ua =
+      typeof navigator !== "undefined" && typeof navigator.userAgent === "string"
+        ? navigator.userAgent.toLowerCase()
+        : "";
+
+    if (!ua.includes("android")) {
+      return false;
+    }
+
+    return ua.includes("firefox") || ua.includes("fenix");
+  }
+
+  function hideOpenSettingsIfAndroid() {
+    if (isAndroidFirefoxFromUserAgent()) {
+      els.openSettings.hidden = true;
+      return Promise.resolve();
+    }
+
+    if (!ext.runtime || typeof ext.runtime.getPlatformInfo !== "function") {
+      return Promise.resolve();
+    }
+
+    if (!extApi || typeof extApi.withOptionalCallback !== "function") {
+      return Promise.resolve();
+    }
+
+    return extApi
+      .withOptionalCallback(function onPlatform(done) {
+        return ext.runtime.getPlatformInfo(done);
+      })
+      .then(function onInfo(info) {
+        const os = info && typeof info.os === "string" ? info.os.toLowerCase() : "";
+        if (os === "android") {
+          els.openSettings.hidden = true;
+        }
+      })
+      .catch(function onError() {
+        // Keep button visible when platform detection is unavailable.
+      });
   }
 
   function onPauseClick() {
@@ -422,7 +468,9 @@
     els.globalToggle.addEventListener("change", onGlobalToggleChange);
     els.siteToggle.addEventListener("change", onSiteToggleChange);
     els.pauseButton.addEventListener("click", onPauseClick);
-    els.openSettings.addEventListener("click", onOpenSettingsClick);
+    if (!els.openSettings.hidden) {
+      els.openSettings.addEventListener("click", onOpenSettingsClick);
+    }
     els.exportSettings.addEventListener("click", onExportClick);
     els.importSettings.addEventListener("click", function openPicker() {
       els.importFile.click();
@@ -431,6 +479,8 @@
   }
 
   localize();
-  bindEvents();
-  initializeState();
+  hideOpenSettingsIfAndroid().finally(function afterSettingsVisibility() {
+    bindEvents();
+    initializeState();
+  });
 })();

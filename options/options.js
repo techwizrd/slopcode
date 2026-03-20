@@ -18,6 +18,8 @@
   }
 
   /** @type {HTMLInputElement} */
+  const globalToggleEl = /** @type {HTMLInputElement} */ (mustGetElement("global-toggle"));
+  /** @type {HTMLInputElement} */
   const edgyModeToggleEl = /** @type {HTMLInputElement} */ (mustGetElement("edgy-mode-toggle"));
   /** @type {HTMLUListElement} */
   const disabledDomainsListEl = /** @type {HTMLUListElement} */ (
@@ -90,6 +92,7 @@
       : settingsApi.normalizeSettings(raw, siteRules);
 
     return {
+      enabledGlobal: normalized.enabledGlobal !== false,
       edgyModeEnabled: normalized.edgyModeEnabled === true,
       disabledSites: normalized.disabledSites || {}
     };
@@ -134,15 +137,30 @@
     return getStorage(SETTINGS_KEYS)
       .then(function onSettings(items) {
         const normalized = normalizeSettings(items || {});
+        globalToggleEl.checked = normalized.enabledGlobal === true;
         edgyModeToggleEl.checked = normalized.edgyModeEnabled === true;
         disabledSitesState = normalized.disabledSites;
         renderDisabledDomains();
       })
       .catch(function onError() {
+        globalToggleEl.checked = true;
         edgyModeToggleEl.checked = false;
         disabledSitesState = {};
         renderDisabledDomains();
         setFeedback("actionFailed", "error");
+      });
+  }
+
+  function onGlobalToggleChange() {
+    setFeedback(null);
+    const enabledGlobal = Boolean(globalToggleEl.checked);
+    setStorage({ enabledGlobal: enabledGlobal })
+      .then(function onSaved() {
+        setFeedback("settingsSaved", "success");
+      })
+      .catch(function onError() {
+        setFeedback("actionFailed", "error");
+        return loadSettings();
       });
   }
 
@@ -206,6 +224,7 @@
   }
 
   localize();
+  globalToggleEl.addEventListener("change", onGlobalToggleChange);
   edgyModeToggleEl.addEventListener("change", onEdgyModeToggleChange);
   disabledDomainsListEl.addEventListener("click", onDisabledDomainsClick);
   removeAllDomainsEl.addEventListener("click", onRemoveAllDomainsClick);

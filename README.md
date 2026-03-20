@@ -4,6 +4,15 @@
 [![Release Extension](https://github.com/techwizrd/slopcode/actions/workflows/release.yml/badge.svg)](https://github.com/techwizrd/slopcode/actions/workflows/release.yml)
 [![Unreleased Artifacts](https://github.com/techwizrd/slopcode/actions/workflows/unreleased.yml/badge.svg)](https://github.com/techwizrd/slopcode/actions/workflows/unreleased.yml)
 
+<p align="center">
+  <a href="https://addons.mozilla.org/en-US/firefox/addon/slopcode/">
+    <img
+      src="docs/images/get-the-addon.png"
+      alt="Get the Add-on"
+    />
+  </a>
+</p>
+
 Cross-browser WebExtension that replaces:
 
 - `vibecoding` -> `slopcoding`

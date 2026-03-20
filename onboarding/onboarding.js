@@ -54,14 +54,90 @@
       return Promise.resolve(true);
     }
 
-    const containsCall = usePromiseApi
-      ? Promise.resolve(ext.permissions.contains({ origins: ORIGINS }))
-      : extApi.withOptionalCallback(function onContains(done) {
-          return ext.permissions.contains({ origins: ORIGINS }, done);
-        });
+    function includesWebOrigins(origins) {
+      if (!Array.isArray(origins)) {
+        return false;
+      }
 
-    return containsCall.then(function onResult(result) {
-      return result === true;
+      for (let i = 0; i < origins.length; i += 1) {
+        const origin = String(origins[i] || "").toLowerCase();
+        if (!origin) {
+          continue;
+        }
+
+        if (
+          origin === "<all_urls>" ||
+          origin === "*://*/*" ||
+          origin.startsWith("http://") ||
+          origin.startsWith("https://")
+        ) {
+          return true;
+        }
+      }
+
+      return false;
+    }
+
+    function getAllPermissions() {
+      if (typeof ext.permissions.getAll !== "function") {
+        return Promise.resolve(null);
+      }
+
+      if (usePromiseApi) {
+        return Promise.resolve(ext.permissions.getAll()).catch(function onError() {
+          return null;
+        });
+      }
+
+      return extApi
+        .withOptionalCallback(function onGetAll(done) {
+          return ext.permissions.getAll(done);
+        })
+        .catch(function onError() {
+          return null;
+        });
+    }
+
+    function containsOrigins(origins) {
+      const details = { origins: origins };
+      if (usePromiseApi) {
+        return Promise.resolve(ext.permissions.contains(details)).catch(function onError() {
+          return false;
+        });
+      }
+
+      return extApi
+        .withOptionalCallback(function onContains(done) {
+          return ext.permissions.contains(details, done);
+        })
+        .then(function onResult(result) {
+          return result === true;
+        })
+        .catch(function onError() {
+          return false;
+        });
+    }
+
+    return getAllPermissions().then(function onAllPermissions(allPermissions) {
+      if (allPermissions && includesWebOrigins(allPermissions.origins)) {
+        return true;
+      }
+
+      return Promise.all([
+        containsOrigins(ORIGINS),
+        containsOrigins(["<all_urls>"]),
+        containsOrigins(["http://*/*"]),
+        containsOrigins(["https://*/*"]),
+        containsOrigins(["*://*/*"])
+      ]).then(function onResults(results) {
+        for (let i = 0; i < results.length; i += 1) {
+          if (results[i] === true) {
+            return true;
+          }
+        }
+
+        return false;
+      });
     });
   }
 

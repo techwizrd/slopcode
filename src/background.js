@@ -111,6 +111,26 @@ function containsPermissions(details) {
   });
 }
 
+function getAllPermissions() {
+  if (!ext.permissions || typeof ext.permissions.getAll !== "function") {
+    return Promise.resolve(null);
+  }
+
+  if (usePromiseApi) {
+    return Promise.resolve(ext.permissions.getAll()).catch(function onError() {
+      return null;
+    });
+  }
+
+  return extApi
+    .withOptionalCallback(function onGetAll(done) {
+      return ext.permissions.getAll(done);
+    })
+    .catch(function onError() {
+      return null;
+    });
+}
+
 function isSupportedPageUrl(url) {
   try {
     const parsed = new URL(String(url || ""));
@@ -121,9 +141,27 @@ function isSupportedPageUrl(url) {
 }
 
 function hasWebAccess() {
-  return containsPermissions({ origins: WEB_ORIGINS })
-    .then(function onResult(result) {
-      return result === true;
+  return getAllPermissions()
+    .then(function onPermissions(allPermissions) {
+      if (allPermissions && includesWebOrigins(allPermissions.origins)) {
+        return true;
+      }
+
+      return Promise.all([
+        containsPermissions({ origins: WEB_ORIGINS }),
+        containsPermissions({ origins: ["<all_urls>"] }),
+        containsPermissions({ origins: ["http://*/*"] }),
+        containsPermissions({ origins: ["https://*/*"] }),
+        containsPermissions({ origins: ["*://*/*"] })
+      ]).then(function onResults(results) {
+        for (let i = 0; i < results.length; i += 1) {
+          if (results[i] === true) {
+            return true;
+          }
+        }
+
+        return false;
+      });
     })
     .catch(function onError() {
       return false;
@@ -202,7 +240,18 @@ function includesWebOrigins(origins) {
   }
 
   for (let i = 0; i < origins.length; i += 1) {
-    if (WEB_ORIGINS.indexOf(origins[i]) >= 0 || origins[i] === "<all_urls>") {
+    const origin = String(origins[i] || "").toLowerCase();
+    if (!origin) {
+      continue;
+    }
+
+    if (
+      WEB_ORIGINS.indexOf(origin) >= 0 ||
+      origin === "<all_urls>" ||
+      origin === "*://*/*" ||
+      origin.startsWith("http://") ||
+      origin.startsWith("https://")
+    ) {
       return true;
     }
   }

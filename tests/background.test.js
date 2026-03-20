@@ -71,8 +71,21 @@ function createHarness(options) {
       }
     },
     permissions: {
-      contains(_details, done) {
+      contains(details, done) {
+        if (typeof options.onContains === "function") {
+          done(options.onContains(details));
+          return;
+        }
+
         done(options.hasAccess);
+      },
+      getAll(done) {
+        if (typeof options.onGetAll === "function") {
+          done(options.onGetAll());
+          return;
+        }
+
+        done({});
       },
       onAdded: {
         addListener(fn) {
@@ -247,5 +260,26 @@ test("does not reopen onboarding once onboardingShown is persisted", async () =>
 
   assert.equal(harness.createdTabs.length, 0);
   assert.equal(harness.storage.onboardingShown, true);
+  cleanupGlobals();
+});
+
+test("injects scripts when getAll reports broad web origin access", async () => {
+  const harness = createHarness({
+    hasAccess: false,
+    onContains() {
+      return false;
+    },
+    onGetAll() {
+      return { origins: ["<all_urls>"] };
+    },
+    storage: { onboardingShown: true },
+    tabs: [{ id: 7, url: "https://example.com" }]
+  });
+
+  harness.listeners.onStartup();
+  await tick();
+  await tick();
+
+  assert.deepEqual(harness.injectedTabs, [7]);
   cleanupGlobals();
 });

@@ -161,3 +161,29 @@ test("onboarding requests web access via Chrome callback APIs", async () => {
   assert.equal(statusEl.textContent, "onboardingPending");
   cleanupGlobals();
 });
+
+test("onboarding treats getAll broad origins as granted access", async () => {
+  let requestCalls = 0;
+
+  const { grantButton, statusEl } = installOnboardingWithGlobals({
+    browserApi: true,
+    permissions: {
+      contains() {
+        return Promise.resolve(false);
+      },
+      getAll() {
+        return Promise.resolve({ origins: ["<all_urls>"] });
+      },
+      request() {
+        requestCalls += 1;
+        return Promise.resolve(false);
+      }
+    }
+  });
+
+  await tick();
+  assert.equal(grantButton.disabled, true);
+  assert.equal(statusEl.textContent, "onboardingGranted");
+  assert.equal(requestCalls, 0);
+  cleanupGlobals();
+});
