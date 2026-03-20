@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "__MSG_extName__",
   "description": "__MSG_extDescription__",
-  "version": "0.1.7",
+  "version": "0.1.8",
   "default_locale": "en",
   "permissions": ["storage", "activeTab", "contextMenus", "scripting"],
   "optional_host_permissions": ["http://*/*", "https://*/*"],
@@ -12,7 +12,7 @@
   },
   "browser_specific_settings": {
     "gecko": {
-      "id": "slopcode@sarkhel.org",
+      "id": "slopcode-public@sarkhel.org",
       "strict_min_version": "142.0",
       "data_collection_permissions": {
         "required": ["none"]
