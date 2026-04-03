@@ -38,7 +38,7 @@
     "globals": "^16.4.0",
     "prettier": "^3.6.2",
     "typescript": "^5.9.2",
-    "web-ext": "^9.3.0",
+    "web-ext": "^10.1.0",
     "webdriverio": "^9.20.0"
   },
   "overrides": {
